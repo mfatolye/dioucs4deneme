@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dijital Ofis Uygulamaları Sınavı</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #fff;
+            max-width: 800px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 { color: #2c3e50; text-align: center; }
+        .header-title { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .header-subtitle { font-size: 18px; margin-bottom: 30px; color: #7f8c8d; }
+        
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: block;
+            margin: 20px auto 0;
+        }
+        button:hover { background-color: #2980b9; }
+        button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+            box-sizing: border-box;
+            margin-top: 15px;
+        }
+        
+        .progress-bar {
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            height: 10px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .progress {
+            background-color: #27ae60;
+            height: 100%;
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .question-text { font-size: 18px; font-weight: 600; margin-bottom: 15px; line-height: 1.5; }
+        .question-counter { font-weight: bold; color: #e67e22; margin-bottom: 10px; }
+
+        .result-item {
+            background: #f9f9f9;
+            border-left: 5px solid #3498db;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        .res-q { font-weight: bold; margin-bottom: 10px; }
+        .res-user { color: #c0392b; margin-bottom: 10px; }
+        .res-correct { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Karşılama Ekranı -->
+    <div id="welcome-screen" class="screen active">
+        <div class="header-title">TOKİ Yahya Kemal MTAL</div>
+        <div class="header-subtitle">Dijital Ofis Uygulamaları - Açık Uçlu Deneme Sınavı</div>
+        <p style="text-align: center; font-size: 16px; line-height: 1.6;">
+            Bu sınavda toplam 20 açık uçlu soru bulunmaktadır.<br>
+            Sorular konularına (kazanımlarına) göre rastgele sıralanacaktır.<br>
+            Sınav sonunda kendi cevaplarınız ile doğru cevapları karşılaştırabileceğiniz bir rapor alacaksınız.
+        </p>
+        <button onclick="startExam()">Sınava Başla</button>
+    </div>
+
+    <!-- Sınav Ekranı -->
+    <div id="exam-screen" class="screen">
+        <div class="header-title">Dijital Ofis Uygulamaları Sınavı</div>
+        <div class="progress-bar"><div id="progress" class="progress"></div></div>
+        <div id="q-counter" class="question-counter">Soru 1 / 20</div>
+        <div id="q-text" class="question-text">Soru metni buraya gelecek...</div>
+        <textarea id="answer-input" placeholder="Cevabınızı buraya yazınız..."></textarea>
+        <button id="next-btn" onclick="nextQuestion()">Sonraki Soru</button>
+    </div>
+
+    <!-- Sonuç Ekranı -->
+    <div id="result-screen" class="screen">
+        <div class="header-title">Sınav Raporu</div>
+        <p style="text-align: center;">Kendi verdiğiniz cevapları ve doğru cevapları aşağıdan inceleyebilirsiniz.</p>
+        <div id="results-container"></div>
+        <button onclick="restartExam()" style="margin-top: 30px; background-color: #27ae60;">Sınavı Tekrarla (Soruları Karıştır)</button>
+    </div>
+</div>
+
+<script>
+    // Kazanımlara göre gruplandırılmış sorular
+    const kazanimlar = [
+        {
+            sorular: [
+                { q: "İnternet reklamcılığında, bir tarayıcının web sunucusundan web sayfası, resim veya stil dosyası gibi bileşenleri açma talebine ne ad verilir?", a: "Hit." },
+                { q: "Bir kullanıcının web sitesini ziyaretinde HTML dilinde oluşturulmuş sayfanın yüklenme sayısını (tarayıcıda açılmasını) ifade eden temel kavrama ne ad verilir?", a: "Sayfa Görüntülenme." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Gösterim (izlenme) sayısı 1.000 olan bir reklam kampanyasında reklam 50 kez tıklanmıştır. Bu reklamın 'Tıklanma Yüzdesi' (TO) yüzde kaçtır?", a: "%5'tir (50 / 1.000 * 100)." },
+                { q: "Bir reklam kampanyasında 'Tıklanma Yüzdesinin (TO)' yüksek çıkması, o reklam ve hedef kitlesi hakkında bize hangi temel bilgiyi verir?", a: "Reklamın amacına hizmet ettiğini, ilgi gördüğünü ve kampanyada kullanılan anahtar kelimelerin başarılı olduğunu gösterir." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Reklamverenin sadece kullanıcının ürünü satın alması, e-posta abonesi olması veya form doldurması gibi istenen bir eylemi gerçekleştirmesi durumunda ödeme yaptığı maliyet modeli nedir?", a: "Aksiyon Başına Maliyet (EBM / CPA)." },
+                { q: "Arama motoru reklamlarında sıklıkla kullanılan ve sadece kullanıcının reklama (bağlantıya) tıklaması durumunda reklamverenin ödeme yaptığı maliyet modeli hangisidir?", a: "Tıklama Başına Maliyet (TBM / CPC)." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Arama motorlarında işletmeniz için bir 'İşletme Profili' oluştururken, müşterilerle etkileşimi artırmak için profilinize ekleyebileceğiniz temel bilgilerden 3 tanesini yazınız.", a: "İşletme adı ve kategorisi, konum/adres, çalışma saatleri, müşteri yorumları, fotoğraflar, sipariş/randevu bağlantıları." },
+                { q: "İnternet ortamında oluşturulan yeni bir işletme hesabının arama motoru tarafından doğrulanması (onaylanması) genellikle hangi iki yöntemle gerçekleştirilmektedir?", a: "Posta yoluyla kod bildiriminde bulunularak veya sabit işletme telefonu aramasıyla." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Web sayfalarındaki görsellere 'Resim Açıklama İmi' (Alt Metin) eklenmesinin görme engelli kullanıcılar açısından sağladığı en önemli fayda nedir?", a: "Görme engelli kullanıcıların ekran okuyucular (sesli okuma yazılımları) aracılığıyla resim hakkında bilgi sahibi olmasını sağlayarak erişilebilirliği artırır." },
+                { q: "Web sayfalarındaki görsellere 'Resim Açıklama İmi' (Alt Metin) eklenmesi, arama motorlarının sitenizi dizine eklemesini (indekslemesini) nasıl kolaylaştırır?", a: "Arama motorları resimlerdeki yazıları doğrudan okuyamadığı için, alt metinler arama motorlarının görsel içeriği algılamasını ve doğru şekilde indekslemesini sağlar." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Arama motoru botlarının (örümceklerin) web sitenizi daha hızlı, kolay ve verimli bir şekilde tarayarak indekslemesine yardımcı olan özel formattaki dosyanın adı nedir?", a: "Site Haritası (veya XML Site Haritası)." },
+                { q: "Web sitelerinin bağlantı ağını ve içerik güncellemelerini gösteren 'Site Haritaları' hangi formatlarda (dosya türlerinde) oluşturulabilir? En az iki örnek veriniz.", a: "HTML, XML, RSS ve Text (Metin)." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "İnternet reklamcılığının geleneksel reklamcılığa (TV, basılı yayın vb.) göre 'hedefleme' (hedef kitleye ulaşma) açısından en büyük avantajı nedir?", a: "Yaş, cinsiyet, ilgi alanı, davranış ve konum gibi çok detaylı ve ölçülebilir hedeflemeler yapılabilmesidir." },
+                { q: "İnternet reklamcılığının geleneksel reklamcılığa göre kampanyaya müdahale ve 'esneklik' açısından sağladığı en büyük fayda nedir?", a: "Reklam yayındayken bile anlık olarak düzenlenebilir, güncellenebilir ve ölçümlenebilir olmasıdır." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Bir e-ticaret sitesinde alışveriş sepetine ürün ekleyip satın almadan siteden ayrılan kullanıcıları geri kazanmak için, onlara farklı platformlarda hatırlatıcı reklamlar gösterilmesi stratejisine ne ad verilir?", a: "Yeniden Pazarlama (Retargeting / Remarketing)." },
+                { q: "Kullanıcıların web sayfalarında gezinirken çok sık karşılaştıkları için, sayfanın sağına veya soluna yerleştirilen görsel reklam alanlarını zamanla görmezden gelmeye başlaması durumuna ne ad verilir?", a: "Banner Körlüğü." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "Bir video izleme platformunda (örneğin YouTube), kullanıcının asıl içeriği izlemeye başlamasından hemen önce gösterilen video reklam modeline ne ad verilir?", a: "Pre-roll." },
+                { q: "İnternette bir video izlerken, videonun tam ortasında yayın akışı kesilerek gösterilen video reklam modeline ne ad verilir?", a: "Mid-roll." }
+            ]
+        },
+        {
+            sorular: [
+                { q: "İyi bir dijital içerik fikrinin veya hikâyesinin sahip olması gereken özelliklerden 3 tanesini yazınız.", a: "Gerçekçi olmalı, ilgi uyandırmalı, tutkulu olmalı, insan odaklı olmalı, şaşırtıcı/orijinal olmalıdır." },
+                { q: "Sosyal medya platformlarının reklam hedeflemesinde (doğru kişiye ulaşmada) diğer mecralara göre sahip olduğu en büyük avantajı nedir?", a: "Kullanıcıların demografik bilgilerini, davranışlarını ve konumlarını yüksek oranda depolayabilmesi; bu sayede reklamların doğrudan doğru kitleye ulaşmasıdır." }
+            ]
+        }
+    ];
+
+    let sinavListesi = [];
+    let kullaniciCevaplari = [];
+    let aktifIndex = 0;
+
+    function shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex != 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function startExam() {
+        // Kazanım bloklarını karıştır
+        let karisikKazanimlar = shuffle([...kazanimlar]);
+        
+        // Soruları tek bir listeye düzleştir (Aynı kazanımın 2 sorusu arka arkaya gelecek)
+        sinavListesi = [];
+        karisikKazanimlar.forEach(k => {
+            sinavListesi.push(k.sorular[0]);
+            sinavListesi.push(k.sorular[1]);
+        });
+
+        kullaniciCevaplari = new Array(20).fill("");
+        aktifIndex = 0;
+        
+        loadQuestion();
+        switchScreen('exam-screen');
+    }
+
+    function loadQuestion() {
+        document.getElementById('q-counter').innerText = `Soru ${aktifIndex + 1} / 20`;
+        document.getElementById('q-text').innerText = sinavListesi[aktifIndex].q;
+        document.getElementById('answer-input').value = kullaniciCevaplari[aktifIndex];
+        
+        let progressPercent = ((aktifIndex) / 20) * 100;
+        document.getElementById('progress').style.width = `${progressPercent}%`;
+
+        let btn = document.getElementById('next-btn');
+        if (aktifIndex === 19) {
+            btn.innerText = "Sınavı Bitir";
+            btn.style.backgroundColor = "#e74c3c";
+        } else {
+            btn.innerText = "Sonraki Soru";
+            btn.style.backgroundColor = "#3498db";
+        }
+    }
+
+    function nextQuestion() {
+        // Cevabı kaydet
+        kullaniciCevaplari[aktifIndex] = document.getElementById('answer-input').value;
+
+        if (aktifIndex < 19) {
+            aktifIndex++;
+            loadQuestion();
+        } else {
+            finishExam();
+        }
+    }
+
+    function finishExam() {
+        document.getElementById('progress').style.width = `100%`;
+        
+        let container = document.getElementById('results-container');
+        container.innerHTML = "";
+
+        for (let i = 0; i < 20; i++) {
+            let userAns = kullaniciCevaplari[i].trim() === "" ? "Cevap verilmedi." : kullaniciCevaplari[i];
+            
+            let html = `
+                <div class="result-item">
+                    <div class="res-q">${i + 1}. Soru: ${sinavListesi[i].q}</div>
+                    <div class="res-user"><strong>Senin Cevabın:</strong> ${userAns}</div>
+                    <div class="res-correct"><strong>Doğru Cevap:</strong> ${sinavListesi[i].a}</div>
+                </div>
+            `;
+            container.innerHTML += html;
+        }
+
+        switchScreen('result-screen');
+    }
+
+    function restartExam() {
+        document.getElementById('answer-input').value = "";
+        switchScreen('welcome-screen');
+    }
+</script>
+
+</body>
+</html>
